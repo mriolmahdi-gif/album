@@ -50,40 +50,16 @@ steps:
       fi
 
   - name: Check project files
-    shell: bash
     run: |
-      set -e
-
       echo "Checking MehdiAlbum project..."
 
-      echo "Root files:"
       ls -la
-
-      echo "App files:"
       ls -la app
 
-      echo "Full source tree:"
-      find app/src -maxdepth 6 -type f | sort
-
-      if [ ! -f settings.gradle.kts ] && [ ! -f settings.gradle ]; then
-        echo "ERROR: Settings file missing!"
-        exit 1
-      fi
-
-      if [ ! -f build.gradle.kts ] && [ ! -f build.gradle ]; then
-        echo "ERROR: Root build file missing!"
-        exit 1
-      fi
-
-      if [ ! -f app/build.gradle.kts ] && [ ! -f app/build.gradle ]; then
-        echo "ERROR: App build file missing!"
-        exit 1
-      fi
-
-      if [ ! -f app/src/main/AndroidManifest.xml ]; then
-        echo "ERROR: AndroidManifest.xml missing!"
-        exit 1
-      fi
+      test -f settings.gradle
+      test -f build.gradle
+      test -f app/build.gradle
+      test -f app/src/main/AndroidManifest.xml
 
       echo "Project files verified successfully!"
 
@@ -97,7 +73,6 @@ steps:
 
       if [ ! -f "$APK_PATH" ]; then
         echo "ERROR: APK file not found!"
-        find app/build/outputs -type f || true
         exit 1
       fi
 
