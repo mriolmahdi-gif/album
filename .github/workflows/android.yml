@@ -1,4 +1,4 @@
-name: Build Meusagges APK
+name: Build MusicEditor APK
 
 on:
   workflow_dispatch:
@@ -51,16 +51,26 @@ jobs:
 
       - name: Check project files
         run: |
-          echo "Checking Meusagges project..."
+          set -e
 
+          echo "Checking MusicEditor project..."
+
+          echo "Root directory:"
           ls -la
+
+          echo "App directory:"
           ls -la app
+
+          echo "Checking required files..."
 
           test -f settings.gradle.kts
           test -f build.gradle.kts
           test -f app/build.gradle.kts
           test -f app/src/main/AndroidManifest.xml
           test -d app/src/main/assets
+
+          echo "Checking source files:"
+          find app/src -type f
 
           echo "Project files verified successfully!"
 
@@ -77,12 +87,12 @@ jobs:
             exit 1
           fi
 
-          echo "Meusagges APK generated successfully!"
+          echo "MusicEditor APK generated successfully!"
           ls -lh "$APK_PATH"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Meusagges-APK
+          name: MusicEditor-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
