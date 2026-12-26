@@ -42,7 +42,8 @@ steps:
 
   - name: Extract app files
     run: |
-      unzip -o app.zip -d .
+      mkdir -p app
+      unzip -o app.zip -d app
 
       if [ -d app/app ]; then
         cp -r app/app/. app/
@@ -56,10 +57,11 @@ steps:
       ls -la
       ls -la app
 
-      test -f settings.gradle
-      test -f build.gradle
+      test -f settings.gradle.kts
+      test -f build.gradle.kts
       test -f app/build.gradle
       test -f app/src/main/AndroidManifest.xml
+      test -d app/src/main/assets
 
       echo "Project files verified successfully!"
 
