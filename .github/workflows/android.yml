@@ -1,121 +1,112 @@
 name: Build MehdiAlbum APK
 
 on:
-  workflow_dispatch:
-  push:
-    branches: [main]
+workflow_dispatch:
+push:
+branches: [main]
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+build:
+runs-on: ubuntu-latest
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+steps:
+  - name: Checkout
+    uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
+  - name: Setup Java
+    uses: actions/setup-java@v4
+    with:
+      distribution: temurin
+      java-version: '21'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          cmdline-tools-version: '12266719'
-          accept-android-sdk-licenses: 'false'
-          packages: ''
+  - name: Setup Android SDK
+    uses: android-actions/setup-android@v3
+    with:
+      cmdline-tools-version: '12266719'
+      accept-android-sdk-licenses: 'false'
+      packages: ''
 
-      - name: Accept Android SDK licenses
-        shell: bash
-        run: |
-          yes | sdkmanager --licenses || true
+  - name: Accept Android SDK licenses
+    shell: bash
+    run: |
+      yes | sdkmanager --licenses || true
 
-      - name: Install Android SDK components
-        run: |
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+  - name: Install Android SDK components
+    run: |
+      sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
 
-      - name: Install Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+  - name: Install Gradle
+    uses: gradle/actions/setup-gradle@v4
+    with:
+      gradle-version: '8.9'
 
-      - name: Extract app files
-        shell: bash
-        run: |
-          set -e
+  - name: Extract app files
+    run: |
+      unzip -o app.zip -d .
 
-          echo "Extracting MehdiAlbum files..."
+      if [ -d app/app ]; then
+        cp -r app/app/. app/
+        rm -rf app/app
+      fi
 
-          if [ ! -f app.zip ]; then
-            echo "ERROR: app.zip not found!"
-            exit 1
-          fi
+  - name: Check project files
+    shell: bash
+    run: |
+      set -e
 
-          mkdir -p extracted_app
-          unzip -o app.zip -d extracted_app
+      echo "Checking MehdiAlbum project..."
 
-          APP_MODULE=$(find extracted_app -type f \
-            \( -name "build.gradle" -o -name "build.gradle.kts" \) \
-            -exec grep -l "com.android.application" {} \; \
-            | head -n 1)
+      echo "Root files:"
+      ls -la
 
-          if [ -z "$APP_MODULE" ]; then
-            echo "ERROR: Android app module not found!"
-            find extracted_app -maxdepth 8 -type f
-            exit 1
-          fi
+      echo "App files:"
+      ls -la app
 
-          APP_DIR=$(dirname "$APP_MODULE")
+      echo "Full source tree:"
+      find app/src -maxdepth 6 -type f | sort
 
-          if [ ! -f "$APP_DIR/src/main/AndroidManifest.xml" ]; then
-            echo "ERROR: AndroidManifest.xml missing!"
-            exit 1
-          fi
+      if [ ! -f settings.gradle.kts ] && [ ! -f settings.gradle ]; then
+        echo "ERROR: Settings file missing!"
+        exit 1
+      fi
 
-          rm -rf app
-          mkdir -p app
-          cp -a "$APP_DIR"/. app/
+      if [ ! -f build.gradle.kts ] && [ ! -f build.gradle ]; then
+        echo "ERROR: Root build file missing!"
+        exit 1
+      fi
 
-          echo "Extraction completed successfully!"
-          ls -la app
+      if [ ! -f app/build.gradle.kts ] && [ ! -f app/build.gradle ]; then
+        echo "ERROR: App build file missing!"
+        exit 1
+      fi
 
-      - name: Check project files
-        run: |
-          set -e
+      if [ ! -f app/src/main/AndroidManifest.xml ]; then
+        echo "ERROR: AndroidManifest.xml missing!"
+        exit 1
+      fi
 
-          echo "Checking MehdiAlbum project..."
+      echo "Project files verified successfully!"
 
-          ls -la
-          ls -la app
+  - name: Build APK
+    run: |
+      gradle --no-daemon --max-workers=2 assembleDebug
 
-          test -f settings.gradle.kts -o -f settings.gradle
-          test -f build.gradle.kts -o -f build.gradle
-          test -f app/build.gradle.kts -o -f app/build.gradle
-          test -f app/src/main/AndroidManifest.xml
-          test -d app/src/main/assets
+  - name: Verify APK
+    run: |
+      APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
 
-          echo "Project files verified successfully!"
+      if [ ! -f "$APK_PATH" ]; then
+        echo "ERROR: APK file not found!"
+        find app/build/outputs -type f || true
+        exit 1
+      fi
 
-      - name: Build APK
-        run: |
-          gradle --no-daemon --max-workers=2 assembleDebug
+      echo "MehdiAlbum APK generated successfully!"
+      ls -lh "$APK_PATH"
 
-      - name: Verify APK
-        run: |
-          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
-
-          if [ ! -f "$APK_PATH" ]; then
-            echo "ERROR: APK file not found!"
-            exit 1
-          fi
-
-          echo "MehdiAlbum APK generated successfully!"
-          ls -lh "$APK_PATH"
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: MehdiAlbum-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+  - name: Upload APK
+    uses: actions/upload-artifact@v4
+    with:
+      name: MehdiAlbum-APK
+      path: app/build/outputs/apk/debug/app-debug.apk
+      if-no-files-found: error
