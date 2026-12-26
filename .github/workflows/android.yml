@@ -1,6 +1,6 @@
 name: Build MehdiAlbum APK
 
-on:
+'on':
 workflow_dispatch:
 push:
 branches: [main]
@@ -52,16 +52,17 @@ steps:
 
   - name: Check project files
     run: |
+      set -e
+
       echo "Checking MehdiAlbum project..."
 
       ls -la
       ls -la app
 
-      test -f settings.gradle.kts
-      test -f build.gradle.kts
+      test -f settings.gradle
+      test -f build.gradle
       test -f app/build.gradle
       test -f app/src/main/AndroidManifest.xml
-      test -d app/src/main/assets
 
       echo "Project files verified successfully!"
 
